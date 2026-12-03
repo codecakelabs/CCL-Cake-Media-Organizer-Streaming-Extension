@@ -3,8 +3,9 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { createServer } = require('./server');
+const { createServer, folderOf } = require('./server');
 const { createUsers } = require('./users');
+const { createDiscovery, DISCOVERY_PORT } = require('./discovery');
 
 const DEFAULT_PORT = 8096;
 
@@ -24,11 +25,14 @@ exports.activate = (host) => {
   const users = createUsers(config.users, save);
 
   let server = null;
+  let discovery = null;
   let error = null;
 
   const status = () => ({
     running: Boolean(server),
+    discoveryPort: discovery?.port() ?? null,
     users: users.count(),
+    manage: true, // accounts can be edited from the desktop app
     urls: server ? addresses(server.address().port) : [],
     localUrl: server ? `http://localhost:${server.address().port}` : null,
     error,
@@ -43,11 +47,18 @@ exports.activate = (host) => {
         error = e.code === 'EADDRINUSE' ? `Port ${config.port} is already in use.` : e.message;
         resolve(status());
       });
-      next.listen(config.port, '0.0.0.0', () => { server = next; resolve(status()); });
+      next.listen(config.port, '0.0.0.0', async () => {
+        server = next;
+        discovery = createDiscovery(server.address().port, config.discoveryPort ?? DISCOVERY_PORT);
+        await discovery.ready;
+        resolve(status());
+      });
     });
   }
 
   function close() {
+    discovery?.close();
+    discovery = null;
     server?.shutdown();
     server = null;
   }
@@ -56,6 +67,27 @@ exports.activate = (host) => {
     status,
     start() { config.enabled = true; save(); return listen(); },
     stop() { config.enabled = false; save(); close(); return status(); },
+    /** Accounts, plus every playlist and folder holding videos, for the desktop app. */
+    accounts() {
+      const { locations, videos, playlists } = host.getState();
+      const folders = locations.flatMap((l) => {
+        const paths = new Set(['']);
+        for (const v of videos.filter((x) => x.locationId === l.id && !x.missing)) {
+          const parts = folderOf(v, l.path).split('/').filter(Boolean);
+          parts.forEach((_, i) => paths.add(parts.slice(0, i + 1).join('/')));
+        }
+        return [...paths].sort().map((p) => ({ locationId: l.id, location: l.name, path: p }));
+      });
+      return { users: users.all(), folders, playlists: playlists.map(({ id, name }) => ({ id, name })) };
+    },
+    async saveUser(input) {
+      const saved = await users.put(input);
+      if (input.password) server?.signOut(saved.id);
+    },
+    removeUser(id) {
+      users.remove(id);
+      server?.signOut(id);
+    },
     dispose: close,
     ready: Promise.resolve(),
   };

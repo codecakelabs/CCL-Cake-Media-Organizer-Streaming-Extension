@@ -70,6 +70,6 @@ h2 { font-size: 15px; margin: 4px 0 12px; }
 #admin li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #admin small { color: var(--muted); }
 #admin select { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
-#admin fieldset { max-height: 38vh; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+#admin fieldset { max-height: 28vh; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
 #admin fieldset label { display: flex; gap: 8px; align-items: center; padding: 3px 0; }
 #admin .error { color: #ff7f87; margin: 0; min-height: 1.5em; }

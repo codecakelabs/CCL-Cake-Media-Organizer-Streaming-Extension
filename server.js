@@ -52,7 +52,9 @@ function publicLibrary(state, user) {
     tags: state.tags.filter((t) => admin || used.has(t.id)),
     // Saved searches are free text written by the owner, so only admins get them.
     searches: admin ? state.searches : [],
-    playlists: state.playlists.map((p) => ({ ...p, items: p.items.filter((i) => ids.has(i.videoId)) }))
+    // Users get the playlists an admin ticked, limited to videos in their folders.
+    playlists: state.playlists.filter((p) => admin || user.playlists?.includes(p.id))
+      .map((p) => ({ ...p, items: p.items.filter((i) => ids.has(i.videoId)) }))
       .filter((p) => admin || p.items.length),
     videos,
   };
@@ -246,6 +248,7 @@ function createServer(host, users) {
     }
   });
 
+  server.signOut = signOut;
   server.shutdown = () => {
     transcodes.forEach((c) => c.kill('SIGKILL'));
     server.close();
@@ -254,4 +257,4 @@ function createServer(host, users) {
   return server;
 }
 
-module.exports = { createServer, publicLibrary };
+module.exports = { createServer, publicLibrary, folderOf };

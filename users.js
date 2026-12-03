@@ -1,5 +1,5 @@
 'use strict';
-// Accounts, passwords and which folders each user may see.
+// Accounts, passwords and which folders and playlists each user may see.
 const crypto = require('node:crypto');
 const { promisify } = require('node:util');
 
@@ -14,7 +14,7 @@ async function hashPassword(password, salt = crypto.randomBytes(16).toString('he
   return { salt, hash: (await scrypt(password, salt, 32)).toString('hex') };
 }
 
-const publicUser = ({ id, name, role, folders }) => ({ id, name, role, folders });
+const publicUser = ({ id, name, role, folders, playlists = [] }) => ({ id, name, role, folders, playlists });
 
 /** `list` is kept in the extension's config; `save` persists it. */
 function createUsers(list, save) {
@@ -39,6 +39,7 @@ function createUsers(list, save) {
     const { role } = input;
     if (!name || name.length > 40) throw invalid('Enter a name of up to 40 characters.');
     if (!ROLES.includes(role)) throw invalid('Choose Admin or User.');
+    if (!list.length && role !== 'admin') throw invalid('The first account must be an admin.');
     if ((!input.id || password) && password.length < MIN_PASSWORD) throw invalid(`Use a password of at least ${MIN_PASSWORD} characters.`);
     const secret = password ? await hashPassword(password) : {};
 
@@ -48,12 +49,13 @@ function createUsers(list, save) {
     if (byName(name) && byName(name) !== existing) throw invalid('That name is already used.');
     if (existing?.role === 'admin' && role !== 'admin' && admins().length === 1) throw invalid('Keep at least one admin.');
 
-    // Admins see everything, so only users carry a folder list.
+    // Admins see everything, so only users carry folder and playlist lists.
     const folders = role === 'admin' || !Array.isArray(input.folders) ? [] : input.folders
       .filter((f) => f && Number.isInteger(f.locationId) && typeof f.path === 'string')
       .map(({ locationId, path }) => ({ locationId, path }));
+    const playlists = role === 'admin' || !Array.isArray(input.playlists) ? [] : input.playlists.filter(Number.isInteger);
     const user = existing || { id: crypto.randomUUID() };
-    Object.assign(user, { name, role, folders }, secret);
+    Object.assign(user, { name, role, folders, playlists }, secret);
     if (!existing) list.push(user);
     save();
     return user;

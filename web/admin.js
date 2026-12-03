@@ -1,5 +1,5 @@
 'use strict';
-// Admin dialog: accounts and the folders each user may see. Uses h() from app.js.
+// Admin dialog: accounts and the folders and playlists each user may see. Uses h() from app.js.
 const dialog = $('#admin');
 
 async function send(url, body) {
@@ -61,7 +61,15 @@ function editUser(user) {
   refresh();
 
   const folders = h('fieldset', {}, h('legend', {}, 'Folders this user can see'), boxes.map((b) => b.label));
-  const showFolders = () => { folders.hidden = role.value === 'admin'; };
+  const lists = data.playlists.map((p) => {
+    const box = h('input', { type: 'checkbox' });
+    box.checked = Boolean(user?.playlists.includes(p.id));
+    return { id: p.id, box, label: h('label', {}, box, p.name) };
+  });
+  const playlists = h('fieldset', {}, h('legend', {}, 'Playlists this user can see'),
+    lists.length ? lists.map((l) => l.label) : h('small', {}, 'No playlists yet.'),
+    h('div', {}, h('small', {}, 'Only videos in their folders are shown.')));
+  const showFolders = () => { folders.hidden = playlists.hidden = role.value === 'admin'; };
   role.addEventListener('change', showFolders);
   showFolders();
 
@@ -78,11 +86,12 @@ function editUser(user) {
   const save = () => send('/api/users', {
     id: user?.id, name: name.value, password: password.value, role: role.value,
     folders: boxes.filter((b) => own.has(b.box) && !b.box.disabled).map(({ folder }) => ({ locationId: folder.locationId, path: folder.path })),
+    playlists: lists.filter((l) => l.box.checked).map((l) => l.id),
   });
 
   dialog.replaceChildren(h('h2', {}, user ? `Edit ${user.name}` : 'Add user'),
     h('form', { onsubmit: (e) => { e.preventDefault(); run(save); } },
-      name, password, role, folders, error,
+      name, password, role, folders, playlists, error,
       h('div', { class: 'actions' },
         h('button', { class: 'primary' }, 'Save'), button('Cancel', listUsers),
         user ? button('Delete', () => confirm(`Delete ${user.name}?`) && run(() => send('/api/users/delete', { id: user.id }))) : null)));
