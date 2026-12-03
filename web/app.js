@@ -10,6 +10,7 @@ let queue = [];
 let index = 0;
 let converted = false; // current video is being transcoded
 let offset = 0; // transcode start point, seconds
+let setupMode = false; // no accounts yet
 
 function h(tag, props = {}, ...children) {
   const el = document.createElement(tag);
@@ -32,25 +33,44 @@ const time = (ms) => {
 
 async function load() {
   const res = await fetch('/api/library');
-  if (res.status === 401) {
-    $('#login').hidden = false;
-    $('#app').hidden = true;
-    return;
-  }
+  if (res.status === 401) return showLogin(await res.json());
   data = await res.json();
   $('#login').hidden = true;
   $('#app').hidden = false;
+  $('#manage').hidden = data.user.role !== 'admin';
+  $('#logout').title = `Signed in as ${data.user.name}`;
   renderSide();
   render();
 }
 
+function showLogin({ setup, local }) {
+  setupMode = Boolean(setup);
+  $('#login').hidden = false;
+  $('#app').hidden = true;
+  $('#login-help').textContent = !setupMode ? 'Sign in with the account your admin gave you.'
+    : local ? 'Create the first admin account. Use a password of at least 8 characters.'
+      : 'No accounts yet. On the computer running the app, click Open here under Extensions.';
+  for (const el of [$('#name'), $('#password'), $('#login-button')]) el.hidden = setupMode && !local;
+  $('#password').autocomplete = setupMode ? 'new-password' : 'current-password';
+  $('#login-button').textContent = setupMode ? 'Create admin' : 'Sign in';
+}
+
 $('#login').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const res = await fetch('/api/login', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: $('#code').value.trim() }),
+  $('#login-error').textContent = '';
+  const res = await fetch(setupMode ? '/api/setup' : '/api/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: $('#name').value.trim(), password: $('#password').value }),
   });
-  if (res.ok) return load();
-  $('#login-error').textContent = (await res.json()).error;
+  if (!res.ok) return ($('#login-error').textContent = (await res.json()).error);
+  $('#password').value = '';
+  load();
+});
+
+// Reloading drops everything the previous account had loaded.
+$('#logout').addEventListener('click', async () => {
+  await fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  location.reload();
 });
 
 function show(next) {

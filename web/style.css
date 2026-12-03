@@ -61,3 +61,15 @@ h2 { font-size: 15px; margin: 4px 0 12px; }
   main { grid-column: 1; }
   #grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
+
+#admin { width: min(520px, 94vw); max-height: 90vh; padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); color: var(--text); }
+#admin::backdrop { background: rgba(0, 0, 0, .7); }
+#admin h2 { margin-top: 0; }
+#admin form, #admin ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+#admin li, #admin .actions { display: flex; align-items: center; gap: 8px; }
+#admin li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#admin small { color: var(--muted); }
+#admin select { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+#admin fieldset { max-height: 38vh; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+#admin fieldset label { display: flex; gap: 8px; align-items: center; padding: 3px 0; }
+#admin .error { color: #ff7f87; margin: 0; min-height: 1.5em; }

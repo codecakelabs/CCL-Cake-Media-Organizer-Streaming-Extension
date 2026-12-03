@@ -3,7 +3,8 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { createServer, newCode } = require('./server');
+const { createServer } = require('./server');
+const { createUsers } = require('./users');
 
 const DEFAULT_PORT = 8096;
 
@@ -16,16 +17,18 @@ exports.activate = (host) => {
   const file = path.join(host.dataDir, 'streaming.json');
   let config = {};
   try { config = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* first run */ }
-  config = { code: newCode(), enabled: false, port: DEFAULT_PORT, ...config };
+  config = { enabled: false, port: DEFAULT_PORT, users: [], ...config };
+  delete config.code; // the shared access code of 1.0
   const save = () => fs.writeFileSync(file, JSON.stringify(config, null, 2));
   save();
+  const users = createUsers(config.users, save);
 
   let server = null;
   let error = null;
 
   const status = () => ({
     running: Boolean(server),
-    code: config.code,
+    users: users.count(),
     urls: server ? addresses(server.address().port) : [],
     localUrl: server ? `http://localhost:${server.address().port}` : null,
     error,
@@ -34,7 +37,7 @@ exports.activate = (host) => {
   function listen() {
     if (server) return Promise.resolve(status());
     error = null;
-    const next = createServer(host, () => config.code);
+    const next = createServer(host, users);
     return new Promise((resolve) => {
       next.once('error', (e) => {
         error = e.code === 'EADDRINUSE' ? `Port ${config.port} is already in use.` : e.message;
@@ -53,13 +56,6 @@ exports.activate = (host) => {
     status,
     start() { config.enabled = true; save(); return listen(); },
     stop() { config.enabled = false; save(); close(); return status(); },
-    /** Signs every device out. */
-    async newCode() {
-      config.code = newCode();
-      save();
-      if (server) { close(); await listen(); }
-      return status();
-    },
     dispose: close,
     ready: Promise.resolve(),
   };
