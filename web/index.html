@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cake Media Organizer</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <form id="login" hidden>
+    <ua-icon name="film" class="lg"></ua-icon>
+    <h1>Cake Media Organizer</h1>
+    <p>Enter the access code shown in the desktop app under Extensions.</p>
+    <input id="code" inputmode="numeric" autocomplete="current-password" type="password" placeholder="Access code" required>
+    <button class="primary"><ua-icon name="playPause"></ua-icon>Connect</button>
+    <p id="login-error" role="alert"></p>
+  </form>
+  <div id="app" hidden>
+    <header>
+      <button id="menu" aria-label="Show sidebar"><ua-icon name="sidebar"></ua-icon></button>
+      <input id="search" type="search" placeholder="Search videos, tags, folders…">
+      <button id="play-all" class="primary"><ua-icon name="playPause"></ua-icon><span>Play</span></button>
+      <button id="shuffle" aria-label="Shuffle play"><ua-icon name="shuffle"></ua-icon></button>
+    </header>
+    <nav id="side"></nav>
+    <main><h2 id="heading"></h2><div id="grid"></div><button id="more" hidden>Show more</button></main>
+  </div>
+  <section id="player" hidden>
+    <header>
+      <button id="back"><ua-icon name="arrowLeft"></ua-icon>Back</button>
+      <strong id="title"></strong>
+      <button id="prev" aria-label="Previous"><ua-icon name="skipBack"></ua-icon></button>
+      <button id="next" aria-label="Next"><ua-icon name="skipForward"></ua-icon></button>
+    </header>
+    <video id="video" controls playsinline></video>
+    <div id="info"></div>
+  </section>
+  <script src="/vendor/lottie_light.min.js"></script>
+  <script src="/vendor/icon-data.js"></script>
+  <script src="/icons.js"></script>
+  <script src="/query.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
